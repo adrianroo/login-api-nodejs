@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPTIMAK - Inicio de Sesión</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="login-box">
+
+            <h1 class="login-titulo">Bienvenido a OPTIMAK</h1>
+            <p class="login-subtitulo">Ingresa tus credenciales para continuar</p>
+
+            <div id="mensaje" role="alert" style="border-radius: 8px; font-size: 14px; margin-bottom: 16px; display: none;"></div>
+
+            <form id="loginForm" novalidate>
+
+                <div class="form-grupo">
+                    <label class="form-label">Usuario</label>
+                    <input type="text" id="usuario" name="usuario" class="form-input"
+                           placeholder="Ingresa tu usuario" required autofocus>
+                </div>
+
+                <div class="form-grupo">
+                    <label class="form-label">Contraseña</label>
+                    <input type="password" id="contrasena" name="contrasena" class="form-input"
+                           placeholder="Ingresa tu contraseña" required>
+                </div>
+
+                <div class="form-grupo">
+                    <label class="form-label">Selecciona tu rol</label>
+                    <div class="role-selector">
+                        <div class="role-option">
+                            <input type="radio" id="operario" name="rol" value="operario" required>
+                            <label for="operario" class="role-label">
+                                <div class="role-icon"><i class="fas fa-hard-hat"></i></div>
+                                <div>Operario</div>
+                            </label>
+                        </div>
+                        <div class="role-option">
+                            <input type="radio" id="admin" name="rol" value="admin">
+                            <label for="admin" class="role-label">
+                                <div class="role-icon"><i class="fas fa-user-tie"></i></div>
+                                <div>Administrador</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-principal w-100">INICIAR SESIÓN</button>
+
+            </form>
+
+            <p class="text-center mt-3" style="font-size: 12px; color: #64748b;">
+                Sistema de Gestión de Producción — Makairos SAS
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('loginForm');
+        const mensajeDiv = document.getElementById('mensaje');
+
+        // mapa que relaciona el valor del radio con el rol que devuelve la API
+        const mapeoRol = {
+            'admin': 'administrador',
+            'operario': 'operario'
+        };
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const usuario = document.getElementById('usuario').value.trim();
+            const contrasena = document.getElementById('contrasena').value;
+            const rolMarcado = document.querySelector('input[name="rol"]:checked');
+
+            // si no seleccionó ningún rol, muestro el aviso y no sigo
+            if (!rolMarcado) {
+                mensajeDiv.style.display = 'block';
+                mensajeDiv.className = 'alert alert-danger';
+                mensajeDiv.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i>Selecciona un rol para continuar';
+                return;
+            }
+
+            mensajeDiv.style.display = 'none';
+
+            const rolEsperado = mapeoRol[rolMarcado.value];
+
+            try {
+                const respuesta = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, contrasena })
+                });
+
+                const datos = await respuesta.json();
+
+                // la API respondió ok pero el rol no coincide con lo que seleccionó
+                if (respuesta.ok && datos.rol !== rolEsperado) {
+                    sessionStorage.setItem('loginResultado', JSON.stringify({
+                        ok: false,
+                        mensaje: 'Error en la autenticación'
+                    }));
+                } else if (respuesta.ok) {
+                    sessionStorage.setItem('loginResultado', JSON.stringify({
+                        ok: true,
+                        rol: datos.rol,
+                        mensaje: datos.mensaje
+                    }));
+                } else {
+                    sessionStorage.setItem('loginResultado', JSON.stringify({
+                        ok: false,
+                        mensaje: datos.mensaje
+                    }));
+                }
+
+            } catch (error) {
+                sessionStorage.setItem('loginResultado', JSON.stringify({
+                    ok: false,
+                    mensaje: 'No se pudo conectar con el servidor'
+                }));
+            }
+
+            window.location.href = '/result.html';
+        });
+    </script>
+
+</body>
+</html>
